@@ -1,0 +1,5 @@
+config/database.php
+config/ai.php
+uploads/
+.vscode/
+*.log
