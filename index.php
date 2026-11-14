@@ -6,6 +6,7 @@ $page = $_GET['page'] ?? 'home';
 
 $allowed = [
     'home' => 'pages/home.php',
+    'signup' => 'pages/signup.php',
     
 ];
 
