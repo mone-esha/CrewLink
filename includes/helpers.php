@@ -13,6 +13,17 @@ function isLoggedIn(): bool
     return isset($_SESSION['user_id']);
 }
 
+function redirect(string $path): void
+{
+    header('Location: ' . $path);
+    exit;
+}
+
+function flash(string $type, string $message): void
+{
+    $_SESSION['flashes'][$type][] = $message;
+}
+
 function getFlashes(): array
 {
     $flashes = $_SESSION['flashes'] ?? [];
