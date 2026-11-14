@@ -1,5 +1,6 @@
 config/database.php
 config/ai.php
+_test_layout.php
 uploads/
 .vscode/
 *.log
