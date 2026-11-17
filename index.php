@@ -8,7 +8,8 @@ $allowed = [
     'home' => 'pages/home.php',
     'signup' => 'pages/signup.php',
     'login'  => 'pages/login.php',
-    'logout' => 'pages/logout.php'
+    'logout' => 'pages/logout.php',
+    'profile' => 'pages/profile.php'
     
 ];
 
