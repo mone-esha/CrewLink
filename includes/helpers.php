@@ -30,3 +30,25 @@ function getFlashes(): array
     unset($_SESSION['flashes']);
     return $flashes;
 }
+function requireLogin(): void
+{
+    if (!isLoggedIn()) {
+        flash('warning', 'Please log in to continue.');
+        redirect('/?page=login');
+    }
+}
+
+
+function requireRole(string|array $roles): void
+{
+    requireLogin();
+
+    $allowed = is_array($roles) ? $roles : [$roles];
+    $current = $_SESSION['role'] ?? '';
+
+    if (!in_array($current, $allowed, true)) {
+        http_response_code(403);
+        require __DIR__ . '/../403.php';
+        exit;
+    }
+}
