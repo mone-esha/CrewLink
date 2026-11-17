@@ -9,7 +9,8 @@ $allowed = [
     'signup' => 'pages/signup.php',
     'login'  => 'pages/login.php',
     'logout' => 'pages/logout.php',
-    'profile' => 'pages/profile.php'
+    'profile' => 'pages/profile.php',
+    'change_password' => 'pages/change_password.php'
     
 ];
 

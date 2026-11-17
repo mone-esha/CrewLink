@@ -79,6 +79,7 @@ require __DIR__ . '/../includes/header.php';
         <?php if (isset($errors['email'])): ?><div class="invalid-feedback"><?= e($errors['email']) ?></div><?php endif; ?>
       </div>
       <button class="btn btn-primary" type="submit">Save changes</button>
+      <a class="btn btn-secondary" href="/?page=change_password">Change password</a>
     </form>
   </div>
 </div>
