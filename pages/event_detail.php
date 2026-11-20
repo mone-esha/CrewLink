@@ -36,11 +36,23 @@ require __DIR__ . '/../includes/header.php';
         <?= e($event['status']) ?>
       </span>
     </p>
-    <?php if (!empty($event['description'])): ?>
-      <p><?= nl2br(e($event['description'])) ?></p>
+    <?php
+    $canManage = isLoggedIn() && (
+    ($_SESSION['role'] ?? '') === 'admin'
+    || (int)$event['organizer_id'] === (int)($_SESSION['user_id'] ?? 0)
+    );
+    ?>
+    <?php if ($canManage): ?>
+        <div class="mb-3 d-flex gap-2">
+            <a class="btn btn-sm btn-outline-secondary" href="/?page=event_edit&id=<?= (int)$event['id'] ?>">Edit</a>
+             <a class="btn btn-sm btn-outline-danger"  href="/?page=event_delete&id=<?= (int)$event['id'] ?>">Delete</a>
+        </div>
     <?php endif; ?>
-  </div>
-</div>
+        <?php if (!empty($event['description'])): ?>
+      <p><?= nl2br(e($event['description'])) ?></p>
+            <?php endif; ?>
+        </div>
+    </div>
 
 <hr class="my-4">
 

@@ -13,7 +13,9 @@ $allowed = [
     'change_password' => 'pages/change_password.php',
     'event_create' => 'pages/event_create.php',
     'events' => 'pages/events.php',
-    'event_detail' => 'pages/event_detail.php'
+    'event_detail' => 'pages/event_detail.php',
+    'event_edit'   => 'pages/event_edit.php',
+    'event_delete' => 'pages/event_delete.php'
     
 ];
 
