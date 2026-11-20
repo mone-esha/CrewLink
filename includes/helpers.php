@@ -52,3 +52,55 @@ function requireRole(string|array $roles): void
         exit;
     }
 }
+/**
+ * Compute pagination state.
+ * Returns ['page','pages','offset','perPage','total','hasPrev','hasNext'].
+ */
+function paginate(int $total, int $perPage, int $currentPage): array
+{
+    $perPage = max(1, $perPage);
+    $pages   = max(1, (int)ceil($total / $perPage));
+    $page    = max(1, min($currentPage, $pages));
+    $offset  = ($page - 1) * $perPage;
+
+    return [
+        'page'    => $page,
+        'pages'   => $pages,
+        'offset'  => $offset,
+        'perPage' => $perPage,
+        'total'   => $total,
+        'hasPrev' => $page > 1,
+        'hasNext' => $page < $pages,
+    ];
+}
+
+
+function renderPagination(string $baseUrl, array $p, string $param = 'p'): string
+{
+    if ($p['pages'] <= 1) return '';
+
+    $link = function (int $n) use ($baseUrl, $param) {
+        $qs = $_GET;
+        $qs[$param] = $n;
+       
+        $sep = str_contains($baseUrl, '?') ? '&' : '?';
+        return $baseUrl . $sep . http_build_query($qs);
+    };
+
+    $html  = '<nav aria-label="Pagination"><ul class="pagination">';
+
+    $html .= '<li class="page-item ' . ($p['hasPrev'] ? '' : 'disabled') . '">'
+           . '<a class="page-link" href="' . e($link($p['page'] - 1)) . '">Previous</a></li>';
+
+    for ($n = 1; $n <= $p['pages']; $n++) {
+        $active = $n === $p['page'] ? 'active' : '';
+        $html .= '<li class="page-item ' . $active . '">'
+               . '<a class="page-link" href="' . e($link($n)) . '">' . $n . '</a></li>';
+    }
+
+    $html .= '<li class="page-item ' . ($p['hasNext'] ? '' : 'disabled') . '">'
+           . '<a class="page-link" href="' . e($link($p['page'] + 1)) . '">Next</a></li>';
+
+    $html .= '</ul></nav>';
+    return $html;
+}

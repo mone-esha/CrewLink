@@ -11,20 +11,25 @@ $title     = trim($_GET['title']     ?? '');
 $location  = trim($_GET['location']  ?? '');
 $date_from = trim($_GET['date_from'] ?? '');
 $date_to   = trim($_GET['date_to']   ?? '');
-
+$p         = max(1, (int)($_GET['p'] ?? 1));
 
 $filters = [];
 if ($title     !== '') $filters['title']     = $title;
 if ($location  !== '') $filters['location']  = $location;
 if ($date_from !== '') $filters['date_from'] = $date_from . ' 00:00:00';
 if ($date_to   !== '') $filters['date_to']   = $date_to   . ' 23:59:59';
-
-
 if ($date_from === '' && $date_to === '') {
     $filters['date_from'] = date('Y-m-d H:i:s');
 }
 
-$res  = $events->list($filters, 50, 0);
+
+$countRes  = $events->list($filters, 1, 0);
+$total     = $countRes['total'];
+
+$pg = paginate($total, 10, $p);
+
+
+$res  = $events->list($filters, $pg['perPage'], $pg['offset']);
 $rows = $res['rows'];
 
 $pageTitle = 'Events';
@@ -40,20 +45,16 @@ require __DIR__ . '/../includes/header.php';
 <form class="row g-2 mb-4" method="get" action="/">
   <input type="hidden" name="page" value="events">
   <div class="col-md-3">
-    <input class="form-control" name="title" placeholder="Search title"
-           value="<?= e($title) ?>">
+    <input class="form-control" name="title" placeholder="Search title" value="<?= e($title) ?>">
   </div>
   <div class="col-md-3">
-    <input class="form-control" name="location" placeholder="Location"
-           value="<?= e($location) ?>">
+    <input class="form-control" name="location" placeholder="Location" value="<?= e($location) ?>">
   </div>
   <div class="col-md-2">
-    <input class="form-control" name="date_from" type="date"
-           value="<?= e($date_from) ?>">
+    <input class="form-control" name="date_from" type="date" value="<?= e($date_from) ?>">
   </div>
   <div class="col-md-2">
-    <input class="form-control" name="date_to" type="date"
-           value="<?= e($date_to) ?>">
+    <input class="form-control" name="date_to" type="date" value="<?= e($date_to) ?>">
   </div>
   <div class="col-md-2 d-flex gap-2">
     <button class="btn btn-primary flex-fill" type="submit">Filter</button>
@@ -64,7 +65,10 @@ require __DIR__ . '/../includes/header.php';
 <?php if (!$rows): ?>
   <div class="alert alert-info">No events match your search.</div>
 <?php else: ?>
-  <p class="text-muted small">Showing <?= count($rows) ?> of <?= (int)$res['total'] ?> event(s).</p>
+  <p class="text-muted small">
+    Showing <?= count($rows) ?> of <?= $pg['total'] ?> event(s) —
+    page <?= $pg['page'] ?> of <?= $pg['pages'] ?>.
+  </p>
   <div class="row g-3">
     <?php foreach ($rows as $ev): ?>
       <div class="col-md-6 col-lg-4">
@@ -85,6 +89,10 @@ require __DIR__ . '/../includes/header.php';
         </div>
       </div>
     <?php endforeach; ?>
+  </div>
+
+  <div class="mt-4">
+    <?= renderPagination('/?page=events', $pg) ?>
   </div>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
