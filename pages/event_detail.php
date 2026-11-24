@@ -115,18 +115,35 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
 <?php else: ?>
   <table class="table align-middle">
     <thead>
-      <tr><th>Role</th><th>Shift</th><th>Slots</th></tr>
+      <tr>
+        <th>Role</th>
+        <th>Shift</th>
+        <th class="text-center">Slots</th>
+        <th class="text-end">Open</th>
+      </tr>
     </thead>
     <tbody>
-      <?php foreach ($eventRoles as $r): ?>
+      <?php foreach ($eventRoles as $r):
+        $needed  = (int)$r['slots_needed'];
+        $accepted = (int)$r['accepted'];
+        $left    = max(0, $needed - $accepted);
+        $full    = $left === 0;
+      ?>
         <tr>
           <td><?= e($r['name']) ?></td>
           <td class="small">
             <?= e(date('M j, g:i A', strtotime($r['shift_start']))) ?>
             – <?= e(date('g:i A', strtotime($r['shift_end']))) ?>
           </td>
-          <td>
-            <?= (int)$r['accepted'] ?> / <?= (int)$r['slots_needed'] ?>
+          <td class="text-center small text-muted">
+            <?= $accepted ?> / <?= $needed ?>
+          </td>
+          <td class="text-end">
+            <?php if ($full): ?>
+              <span class="badge bg-danger">Full</span>
+            <?php else: ?>
+              <span class="badge bg-success"><?= $left ?> slot<?= $left === 1 ? '' : 's' ?> left</span>
+            <?php endif; ?>
           </td>
         </tr>
       <?php endforeach; ?>
