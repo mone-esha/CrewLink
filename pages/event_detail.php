@@ -55,10 +55,127 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
 <hr class="my-4">
-
 <h2 class="h5 mb-3">Roles</h2>
-<div class="alert alert-secondary">
-  Roles for this event will appear here soon.
-</div>
+
+<?php
+require_once __DIR__ . '/../src/Role.php';
+$roles = new Role($db);
+
+// Handle add-role POST
+$roleErrors = [];
+$roleValues = ['name' => '', 'slots_needed' => '', 'shift_start' => '', 'shift_end' => ''];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_role'])) {
+    if (!$canManage) {
+        http_response_code(403);
+        require __DIR__ . '/../403.php';
+        exit;
+    }
+    $roleValues['name']  = trim($_POST['name']  ?? '');
+    $roleValues['slots_needed'] = trim($_POST['slots_needed'] ?? '');
+    $roleValues['shift_start']  = trim($_POST['shift_start']  ?? '');
+    $roleValues['shift_end']    = trim($_POST['shift_end']    ?? '');
+
+    if ($roleValues['name'] === '') {
+        $roleErrors['name'] = "Role name can't be empty.";
+    }
+    if (!ctype_digit($roleValues['slots_needed']) || (int)$roleValues['slots_needed'] < 1) {
+        $roleErrors['slots_needed'] = "Slots must be a whole number of 1 or more.";
+    }
+    $startTs = strtotime($roleValues['shift_start']);
+    $endTs   = strtotime($roleValues['shift_end']);
+    if ($startTs === false) {
+        $roleErrors['shift_start'] = "Shift start is required.";
+    }
+    if ($endTs === false) {
+        $roleErrors['shift_end'] = "Shift end is required.";
+    }
+    if ($startTs !== false && $endTs !== false && $endTs <= $startTs) {
+        $roleErrors['shift_end'] = "Shift end must be after shift start.";
+    }
+
+    if (!$roleErrors) {
+        $roles->create(
+            (int)$event['id'],
+            $roleValues['name'],
+            (int)$roleValues['slots_needed'],
+            date('Y-m-d H:i:s', $startTs),
+            date('Y-m-d H:i:s', $endTs)
+        );
+        flash('success', 'Role added.');
+        redirect('/?page=event_detail&id=' . (int)$event['id']);
+    }
+}
+
+$eventRoles = $roles->listByEvent((int)$event['id']);
+?>
+
+<?php if (!$eventRoles): ?>
+  <p class="text-muted">No roles yet.</p>
+<?php else: ?>
+  <table class="table align-middle">
+    <thead>
+      <tr><th>Role</th><th>Shift</th><th>Slots</th></tr>
+    </thead>
+    <tbody>
+      <?php foreach ($eventRoles as $r): ?>
+        <tr>
+          <td><?= e($r['name']) ?></td>
+          <td class="small">
+            <?= e(date('M j, g:i A', strtotime($r['shift_start']))) ?>
+            – <?= e(date('g:i A', strtotime($r['shift_end']))) ?>
+          </td>
+          <td>
+            <?= (int)$r['accepted'] ?> / <?= (int)$r['slots_needed'] ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+    </tbody>
+  </table>
+<?php endif; ?>
+
+<?php if ($canManage): ?>
+  <div class="card mt-3">
+    <div class="card-body">
+      <h3 class="h6 mb-3">Add a role</h3>
+      <?php if ($roleErrors): ?>
+        <div class="alert alert-danger">Please fix the errors below.</div>
+      <?php endif; ?>
+      <form method="post" novalidate>
+        <input type="hidden" name="add_role" value="1">
+        <div class="row g-2">
+          <div class="col-md-4">
+            <label class="form-label" for="role_name">Role name</label>
+            <input class="form-control <?= isset($roleErrors['name']) ? 'is-invalid' : '' ?>"
+                   id="role_name" name="name" value="<?= e($roleValues['name']) ?>">
+            <?php if (isset($roleErrors['name'])): ?><div class="invalid-feedback"><?= e($roleErrors['name']) ?></div><?php endif; ?>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label" for="slots_needed">Slots</label>
+            <input class="form-control <?= isset($roleErrors['slots_needed']) ? 'is-invalid' : '' ?>"
+                   id="slots_needed" name="slots_needed" type="number" min="1"
+                   value="<?= e($roleValues['slots_needed']) ?>">
+            <?php if (isset($roleErrors['slots_needed'])): ?><div class="invalid-feedback"><?= e($roleErrors['slots_needed']) ?></div><?php endif; ?>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="shift_start">Shift start</label>
+            <input class="form-control <?= isset($roleErrors['shift_start']) ? 'is-invalid' : '' ?>"
+                   id="shift_start" name="shift_start" type="datetime-local"
+                   value="<?= e($roleValues['shift_start'] ? date('Y-m-d\TH:i', strtotime($roleValues['shift_start'])) : '') ?>">
+            <?php if (isset($roleErrors['shift_start'])): ?><div class="invalid-feedback"><?= e($roleErrors['shift_start']) ?></div><?php endif; ?>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="shift_end">Shift end</label>
+            <input class="form-control <?= isset($roleErrors['shift_end']) ? 'is-invalid' : '' ?>"
+                   id="shift_end" name="shift_end" type="datetime-local"
+                   value="<?= e($roleValues['shift_end'] ? date('Y-m-d\TH:i', strtotime($roleValues['shift_end'])) : '') ?>">
+            <?php if (isset($roleErrors['shift_end'])): ?><div class="invalid-feedback"><?= e($roleErrors['shift_end']) ?></div><?php endif; ?>
+          </div>
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Add role</button>
+      </form>
+    </div>
+  </div>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
