@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/Event.php';
+require_once __DIR__ . '/../src/Application.php';
 
 $db = (new Database())->pdo();
 $events = new Event($db);
@@ -109,6 +110,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_role'])) {
     }
 }
 
+$apps = new Application($db);
+
+$isVolunteer = isLoggedIn() && ($_SESSION['role'] ?? '') === 'volunteer';
+$myApplications = [];
+if ($isVolunteer) {
+    foreach ($apps->listByVolunteer((int)$_SESSION['user_id']) as $a) {
+        if ($a['status'] !== 'cancelled') {
+            $myApplications[(int)$a['role_id']] = $a;
+        }
+    }
+}
+
 $eventRoles = $roles->listByEvent((int)$event['id']);
 ?>
 
@@ -122,6 +135,7 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
         <th>Shift</th>
         <th class="text-center">Slots</th>
         <th class="text-end">Open</th>
+        <?php if ($isVolunteer): ?><th class="text-end">Apply</th><?php endif; ?>
         <?php if ($canManage): ?><th class="text-end">Actions</th><?php endif; ?>
       </tr>
     </thead>
@@ -146,6 +160,30 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
               <span class="badge bg-success"><?= $left ?> slot<?= $left === 1 ? '' : 's' ?> left</span>
             <?php endif; ?>
           </td>
+
+          <?php if ($isVolunteer): ?>
+            <td class="text-end">
+              <?php
+              $mine = $myApplications[(int)$r['id']] ?? null;
+              if ($mine):
+              ?>
+                <span class="badge bg-<?=
+                  $mine['status'] === 'accepted' ? 'success'
+                  : ($mine['status'] === 'pending' ? 'warning text-dark' : 'secondary')
+                ?>"><?= e($mine['status']) ?></span>
+              <?php elseif ($full): ?>
+                <span class="text-muted small">Full</span>
+              <?php elseif ($event['status'] !== 'open'): ?>
+                <span class="text-muted small">Closed</span>
+              <?php else: ?>
+                <form method="post" action="/?page=apply" class="d-inline">
+                  <input type="hidden" name="role_id" value="<?= (int)$r['id'] ?>">
+                  <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+                </form>
+              <?php endif; ?>
+            </td>
+          <?php endif; ?>
+
           <?php if ($canManage): ?>
             <td class="text-end">
               <a class="btn btn-sm btn-outline-secondary" href="/?page=role_edit&id=<?= (int)$r['id'] ?>">Edit</a>
