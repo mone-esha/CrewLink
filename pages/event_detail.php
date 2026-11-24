@@ -36,23 +36,26 @@ require __DIR__ . '/../includes/header.php';
         <?= e($event['status']) ?>
       </span>
     </p>
+
     <?php
     $canManage = isLoggedIn() && (
-    ($_SESSION['role'] ?? '') === 'admin'
-    || (int)$event['organizer_id'] === (int)($_SESSION['user_id'] ?? 0)
+        ($_SESSION['role'] ?? '') === 'admin'
+        || (int)$event['organizer_id'] === (int)($_SESSION['user_id'] ?? 0)
     );
     ?>
+
     <?php if ($canManage): ?>
-        <div class="mb-3 d-flex gap-2">
-            <a class="btn btn-sm btn-outline-secondary" href="/?page=event_edit&id=<?= (int)$event['id'] ?>">Edit</a>
-             <a class="btn btn-sm btn-outline-danger"  href="/?page=event_delete&id=<?= (int)$event['id'] ?>">Delete</a>
-        </div>
+      <div class="mb-3 d-flex gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="/?page=event_edit&id=<?= (int)$event['id'] ?>">Edit</a>
+        <a class="btn btn-sm btn-outline-danger"  href="/?page=event_delete&id=<?= (int)$event['id'] ?>">Delete</a>
+      </div>
     <?php endif; ?>
-        <?php if (!empty($event['description'])): ?>
+
+    <?php if (!empty($event['description'])): ?>
       <p><?= nl2br(e($event['description'])) ?></p>
-            <?php endif; ?>
-        </div>
-    </div>
+    <?php endif; ?>
+  </div>
+</div>
 
 <hr class="my-4">
 <h2 class="h5 mb-3">Roles</h2>
@@ -61,7 +64,6 @@ require __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../src/Role.php';
 $roles = new Role($db);
 
-// Handle add-role POST
 $roleErrors = [];
 $roleValues = ['name' => '', 'slots_needed' => '', 'shift_start' => '', 'shift_end' => ''];
 
@@ -71,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_role'])) {
         require __DIR__ . '/../403.php';
         exit;
     }
-    $roleValues['name']  = trim($_POST['name']  ?? '');
+    $roleValues['name']         = trim($_POST['name']         ?? '');
     $roleValues['slots_needed'] = trim($_POST['slots_needed'] ?? '');
     $roleValues['shift_start']  = trim($_POST['shift_start']  ?? '');
     $roleValues['shift_end']    = trim($_POST['shift_end']    ?? '');
@@ -120,14 +122,15 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
         <th>Shift</th>
         <th class="text-center">Slots</th>
         <th class="text-end">Open</th>
+        <?php if ($canManage): ?><th class="text-end">Actions</th><?php endif; ?>
       </tr>
     </thead>
     <tbody>
       <?php foreach ($eventRoles as $r):
-        $needed  = (int)$r['slots_needed'];
+        $needed   = (int)$r['slots_needed'];
         $accepted = (int)$r['accepted'];
-        $left    = max(0, $needed - $accepted);
-        $full    = $left === 0;
+        $left     = max(0, $needed - $accepted);
+        $full     = $left === 0;
       ?>
         <tr>
           <td><?= e($r['name']) ?></td>
@@ -135,9 +138,7 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
             <?= e(date('M j, g:i A', strtotime($r['shift_start']))) ?>
             – <?= e(date('g:i A', strtotime($r['shift_end']))) ?>
           </td>
-          <td class="text-center small text-muted">
-            <?= $accepted ?> / <?= $needed ?>
-          </td>
+          <td class="text-center small text-muted"><?= $accepted ?> / <?= $needed ?></td>
           <td class="text-end">
             <?php if ($full): ?>
               <span class="badge bg-danger">Full</span>
@@ -145,6 +146,12 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
               <span class="badge bg-success"><?= $left ?> slot<?= $left === 1 ? '' : 's' ?> left</span>
             <?php endif; ?>
           </td>
+          <?php if ($canManage): ?>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-secondary" href="/?page=role_edit&id=<?= (int)$r['id'] ?>">Edit</a>
+              <a class="btn btn-sm btn-outline-danger"  href="/?page=role_delete&id=<?= (int)$r['id'] ?>">Delete</a>
+            </td>
+          <?php endif; ?>
         </tr>
       <?php endforeach; ?>
     </tbody>

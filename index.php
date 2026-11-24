@@ -15,7 +15,9 @@ $allowed = [
     'events' => 'pages/events.php',
     'event_detail' => 'pages/event_detail.php',
     'event_edit'   => 'pages/event_edit.php',
-    'event_delete' => 'pages/event_delete.php'
+    'event_delete' => 'pages/event_delete.php',
+    'role_edit'   => 'pages/role_edit.php',
+    'role_delete' => 'pages/role_delete.php'
     
 ];
 
