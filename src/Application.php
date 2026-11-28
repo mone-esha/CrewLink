@@ -27,6 +27,11 @@ class Application
     if ($role['event_status'] !== 'open') {
         return ['ok' => false, 'error' => 'This event is not open for applications.'];
     }
+    $noShows = $this->noShowCount($volunteerId);
+    if ($noShows >= 3) {
+        return ['ok' => false, 'error' =>
+            "Applying is blocked: you have {$noShows} no-shows. Please contact an organizer."];
+    }
 
     if ($this->findByRoleAndVolunteer($roleId, $volunteerId)) {
         return ['ok' => false, 'error' => 'You have already applied to this role.'];
@@ -120,5 +125,11 @@ class Application
         ':new_start' => $newStart,
         ]);
         return (bool)$stmt->fetchColumn();
+    }
+    public function noShowCount(int $volunteerId): int
+    {
+        $stmt = $this->pdo->prepare("SELECT no_show_count FROM users WHERE id = ?");
+        $stmt->execute([$volunteerId]);
+        return (int)$stmt->fetchColumn();
     }
 }

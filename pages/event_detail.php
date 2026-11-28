@@ -124,6 +124,11 @@ if ($isVolunteer) {
 
 $eventRoles = $roles->listByEvent((int)$event['id']);
 ?>
+<?php if ($isVolunteer && $apps->noShowCount((int)$_SESSION['user_id']) >= 3): ?>
+  <div class="alert alert-warning">
+    Your account is blocked from applying due to 3+ no-shows. Contact an organizer.
+  </div>
+<?php endif; ?>
 
 <?php if (!$eventRoles): ?>
   <p class="text-muted">No roles yet.</p>
