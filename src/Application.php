@@ -166,33 +166,118 @@ public function listByRole(int $roleId, ?string $statusFilter = null, int $limit
     return ['rows' => $stmt->fetchAll(), 'total' => $total];
 }
 
+
 public function decide(int $applicationId, string $decision): array
 {
     if (!in_array($decision, ['accept', 'reject'], true)) {
         return ['ok' => false, 'error' => 'Invalid decision.'];
     }
 
-    $stmt = $this->pdo->prepare("SELECT * FROM applications WHERE id = :id LIMIT 1");
-    $stmt->execute([':id' => $applicationId]);
-    $app = $stmt->fetch();
-
-    if (!$app) {
-        return ['ok' => false, 'error' => 'Application not found.'];
+    if ($decision === 'reject') {
+        
+        $stmt = $this->pdo->prepare(
+            "UPDATE applications SET status = 'rejected'
+             WHERE id = :id AND status = 'pending'"
+        );
+        $stmt->execute([':id' => $applicationId]);
+        if ($stmt->rowCount() !== 1) {
+            return ['ok' => false, 'error' => 'Only pending applications can be decided.'];
+        }
+        return ['ok' => true, 'error' => null, 'status' => 'rejected'];
     }
-    if ($app['status'] !== 'pending') {
-        return ['ok' => false, 'error' => 'Only pending applications can be decided.'];
+
+    
+    try {
+        $this->pdo->beginTransaction();
+
+        
+        $stmt = $this->pdo->prepare(
+            "SELECT r.id, r.slots_needed, r.shift_start, r.shift_end,
+                    e.status AS event_status
+             FROM roles r
+             JOIN events e ON e.id = r.event_id
+             WHERE r.id = (SELECT role_id FROM applications WHERE id = :app_id)
+             FOR UPDATE"
+        );
+        $stmt->execute([':app_id' => $applicationId]);
+        $role = $stmt->fetch();
+
+        if (!$role) {
+            $this->pdo->rollBack();
+            return ['ok' => false, 'error' => 'Application or role not found.'];
+        }
+        if ($role['event_status'] !== 'open') {
+            $this->pdo->rollBack();
+            return ['ok' => false, 'error' => 'This event is not open.'];
+        }
+
+        
+        $stmt = $this->pdo->prepare(
+            "SELECT id, volunteer_id, status FROM applications WHERE id = :id LIMIT 1"
+        );
+        $stmt->execute([':id' => $applicationId]);
+        $app = $stmt->fetch();
+
+        if (!$app) {
+            $this->pdo->rollBack();
+            return ['ok' => false, 'error' => 'Application not found.'];
+        }
+        if ($app['status'] !== 'pending') {
+            $this->pdo->rollBack();
+            return ['ok' => false, 'error' => 'Only pending applications can be decided.'];
+        }
+
+        
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM applications WHERE role_id = ? AND status = 'accepted'"
+        );
+        $stmt->execute([(int)$role['id']]);
+        $accepted = (int)$stmt->fetchColumn();
+
+        if ($accepted >= (int)$role['slots_needed']) {
+            $this->pdo->rollBack();
+            return ['ok' => false, 'error' => 'This role is full.'];
+        }
+
+        
+        $stmt = $this->pdo->prepare(
+            "SELECT 1
+             FROM applications a
+             JOIN roles r ON r.id = a.role_id
+             WHERE a.volunteer_id = :vid
+               AND a.status = 'accepted'
+               AND a.id <> :app_id
+               AND r.shift_start < :new_end
+               AND r.shift_end   > :new_start
+             LIMIT 1"
+        );
+        $stmt->execute([
+            ':vid'       => (int)$app['volunteer_id'],
+            ':app_id'    => $applicationId,
+            ':new_start' => $role['shift_start'],
+            ':new_end'   => $role['shift_end'],
+        ]);
+        if ($stmt->fetchColumn()) {
+            $this->pdo->rollBack();
+            return ['ok' => false, 'error' => 'This volunteer now has an overlapping accepted shift.'];
+        }
+
+        
+        $stmt = $this->pdo->prepare(
+            "UPDATE applications SET status = 'accepted' WHERE id = :id AND status = 'pending'"
+        );
+        $stmt->execute([':id' => $applicationId]);
+        if ($stmt->rowCount() !== 1) {
+            $this->pdo->rollBack();
+            return ['ok' => false, 'error' => 'Application was already decided.'];
+        }
+
+        $this->pdo->commit();
+        return ['ok' => true, 'error' => null, 'status' => 'accepted'];
+    } catch (Throwable $e) {
+        if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+        error_log('decide(accept): ' . $e->getMessage());
+        return ['ok' => false, 'error' => 'Something went wrong, try again.'];
     }
-
-    $newStatus = $decision === 'accept' ? 'accepted' : 'rejected';
-
-    $stmt = $this->pdo->prepare(
-        "UPDATE applications SET status = :status WHERE id = :id AND status = 'pending'"
-    );
-    $stmt->execute([':status' => $newStatus, ':id' => $applicationId]);
-
-    if ($stmt->rowCount() !== 1) {
-        return ['ok' => false, 'error' => 'Application was already decided.'];
-    }
-    return ['ok' => true, 'error' => null, 'status' => $newStatus];
 }
 }
