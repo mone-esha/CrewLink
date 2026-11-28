@@ -165,4 +165,34 @@ public function listByRole(int $roleId, ?string $statusFilter = null, int $limit
 
     return ['rows' => $stmt->fetchAll(), 'total' => $total];
 }
+
+public function decide(int $applicationId, string $decision): array
+{
+    if (!in_array($decision, ['accept', 'reject'], true)) {
+        return ['ok' => false, 'error' => 'Invalid decision.'];
+    }
+
+    $stmt = $this->pdo->prepare("SELECT * FROM applications WHERE id = :id LIMIT 1");
+    $stmt->execute([':id' => $applicationId]);
+    $app = $stmt->fetch();
+
+    if (!$app) {
+        return ['ok' => false, 'error' => 'Application not found.'];
+    }
+    if ($app['status'] !== 'pending') {
+        return ['ok' => false, 'error' => 'Only pending applications can be decided.'];
+    }
+
+    $newStatus = $decision === 'accept' ? 'accepted' : 'rejected';
+
+    $stmt = $this->pdo->prepare(
+        "UPDATE applications SET status = :status WHERE id = :id AND status = 'pending'"
+    );
+    $stmt->execute([':status' => $newStatus, ':id' => $applicationId]);
+
+    if ($stmt->rowCount() !== 1) {
+        return ['ok' => false, 'error' => 'Application was already decided.'];
+    }
+    return ['ok' => true, 'error' => null, 'status' => $newStatus];
+}
 }
