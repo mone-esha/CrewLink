@@ -132,4 +132,37 @@ class Application
         $stmt->execute([$volunteerId]);
         return (int)$stmt->fetchColumn();
     }
+   
+public function listByRole(int $roleId, ?string $statusFilter = null, int $limit = 10, int $offset = 0): array
+{
+    $where = ["a.role_id = :role_id"];
+    $params = [':role_id' => $roleId];
+
+    if ($statusFilter !== null) {
+        $where[] = "a.status = :status";
+        $params[':status'] = $statusFilter;
+    }
+    $whereSql = 'WHERE ' . implode(' AND ', $where);
+
+    $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM applications a $whereSql");
+    $stmt->execute($params);
+    $total = (int)$stmt->fetchColumn();
+
+    $stmt = $this->pdo->prepare(
+        "SELECT a.id, a.status, a.applied_at,
+                u.id AS volunteer_id, u.name AS volunteer_name, u.email AS volunteer_email,
+                u.no_show_count
+         FROM applications a
+         JOIN users u ON u.id = a.volunteer_id
+         $whereSql
+         ORDER BY a.applied_at ASC, a.id ASC
+         LIMIT :limit OFFSET :offset"
+    );
+    foreach ($params as $k => $v) $stmt->bindValue($k, $v);
+    $stmt->bindValue(':limit',  $limit,  PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->execute();
+
+    return ['rows' => $stmt->fetchAll(), 'total' => $total];
+}
 }

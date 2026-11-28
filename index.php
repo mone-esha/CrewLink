@@ -20,7 +20,8 @@ $allowed = [
     'role_delete' => 'pages/role_delete.php',
     'apply' => 'pages/apply.php',
     'my_applications'    => 'pages/my_applications.php',
-    'application_cancel' => 'pages/application_cancel.php'
+    'application_cancel' => 'pages/application_cancel.php',
+    'applicants' => 'pages/applicants.php',
     
 ];
 

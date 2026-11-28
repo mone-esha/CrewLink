@@ -191,6 +191,7 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
 
           <?php if ($canManage): ?>
             <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" href="/?page=applicants&role_id=<?= (int)$r['id'] ?>">Applicants</a>
               <a class="btn btn-sm btn-outline-secondary" href="/?page=role_edit&id=<?= (int)$r['id'] ?>">Edit</a>
               <a class="btn btn-sm btn-outline-danger"  href="/?page=role_delete&id=<?= (int)$r['id'] ?>">Delete</a>
             </td>
