@@ -127,4 +127,41 @@ class Checkin
         }
         return ['ok' => true, 'error' => null];
     }
+    
+public function attendanceForEvent(int $eventId): array
+{
+    $stmt = $this->pdo->prepare(
+        "SELECT a.id AS application_id,
+                r.id AS role_id, r.name AS role_name, r.shift_start, r.shift_end,
+                u.id AS volunteer_id, u.name AS volunteer_name, u.email AS volunteer_email,
+                c.checked_in_at, c.checked_out_at, c.status AS checkin_status
+         FROM applications a
+         JOIN roles r ON r.id = a.role_id
+         JOIN users u ON u.id = a.volunteer_id
+         LEFT JOIN checkins c ON c.application_id = a.id
+         WHERE r.event_id = :eid AND a.status = 'accepted'
+         ORDER BY r.shift_start ASC, r.name ASC, u.name ASC"
+    );
+    $stmt->execute([':eid' => $eventId]);
+    $rows = $stmt->fetchAll();
+
+    $now = new DateTime();
+    foreach ($rows as &$r) {
+        $start = new DateTime($r['shift_start']);
+        $end   = new DateTime($r['shift_end']);
+
+        if (!empty($r['checked_in_at'])) {
+            $r['attendance'] = 'present';
+        } elseif ($r['checkin_status'] === 'no_show') {
+            $r['attendance'] = 'no_show';
+        } elseif ($now > $end) {
+            
+            $r['attendance'] = 'absent';
+        } else {
+            $r['attendance'] = 'not_yet';
+        }
+    }
+    unset($r);
+    return $rows;
+}
 }

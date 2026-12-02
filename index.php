@@ -22,6 +22,7 @@ $allowed = [
     'my_applications'    => 'pages/my_applications.php',
     'application_cancel' => 'pages/application_cancel.php',
     'applicants' => 'pages/applicants.php',
+    'attendance' => 'pages/attendance.php'
     
 ];
 

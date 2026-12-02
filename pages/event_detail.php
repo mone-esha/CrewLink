@@ -194,6 +194,7 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
               <a class="btn btn-sm btn-outline-primary" href="/?page=applicants&role_id=<?= (int)$r['id'] ?>">Applicants</a>
               <a class="btn btn-sm btn-outline-secondary" href="/?page=role_edit&id=<?= (int)$r['id'] ?>">Edit</a>
               <a class="btn btn-sm btn-outline-danger"  href="/?page=role_delete&id=<?= (int)$r['id'] ?>">Delete</a>
+              <a class="btn btn-sm btn-outline-info" href="/?page=attendance&event_id=<?= (int)$event['id'] ?>">Attendance</a>
             </td>
           <?php endif; ?>
         </tr>
