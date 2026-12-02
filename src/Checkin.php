@@ -1,0 +1,130 @@
+<?php
+class Checkin
+{
+    private PDO $pdo;
+
+    public function __construct(PDO $pdo)
+    {
+        $this->pdo = $pdo;
+    }
+
+    
+    public function findByApplication(int $applicationId): ?array
+    {
+        $stmt = $this->pdo->prepare("SELECT * FROM checkins WHERE application_id = :id LIMIT 1");
+        $stmt->execute([':id' => $applicationId]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
+    
+    public function loadForVolunteer(int $applicationId, int $volunteerId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT a.id AS application_id, a.status AS application_status,
+                    r.id AS role_id, r.name AS role_name,
+                    r.shift_start, r.shift_end,
+                    e.id AS event_id, e.title AS event_title,
+                    c.id AS checkin_id, c.checked_in_at, c.checked_out_at, c.status AS checkin_status
+             FROM applications a
+             JOIN roles r ON r.id = a.role_id
+             JOIN events e ON e.id = r.event_id
+             LEFT JOIN checkins c ON c.application_id = a.id
+             WHERE a.id = :id AND a.volunteer_id = :vid
+             LIMIT 1"
+        );
+        $stmt->execute([':id' => $applicationId, ':vid' => $volunteerId]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
+    
+    public function checkIn(int $applicationId, int $volunteerId): array
+    {
+        $row = $this->loadForVolunteer($applicationId, $volunteerId);
+        if (!$row) {
+            return ['ok' => false, 'error' => 'Application not found.'];
+        }
+        if ($row['application_status'] !== 'accepted') {
+            return ['ok' => false, 'error' => 'Only accepted applications can check in.'];
+        }
+
+        $now = new DateTime();
+        $start = new DateTime($row['shift_start']);
+        $end = new DateTime($row['shift_end']);
+        if ($now < $start) {
+            return ['ok' => false, 'error' => 'The shift has not started yet.'];
+        }
+        if ($now > $end) {
+            return ['ok' => false, 'error' => 'The shift has already ended.'];
+        }
+
+        if ($row['checkin_id']) {
+            if (!empty($row['checked_in_at'])) {
+                return ['ok' => false, 'error' => 'You have already checked in.'];
+            }
+        }
+
+        try {
+            if ($row['checkin_id']) {
+                $stmt = $this->pdo->prepare(
+                    "UPDATE checkins
+                     SET checked_in_at = NOW(), status = 'present'
+                     WHERE application_id = :aid"
+                );
+                $stmt->execute([':aid' => $applicationId]);
+            } else {
+                $stmt = $this->pdo->prepare(
+                    "INSERT INTO checkins (application_id, checked_in_at, status)
+                     VALUES (:aid, NOW(), 'present')"
+                );
+                $stmt->execute([':aid' => $applicationId]);
+            }
+            return ['ok' => true, 'error' => null];
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                return ['ok' => false, 'error' => 'You have already checked in.'];
+            }
+            error_log('checkIn(): ' . $e->getMessage());
+            return ['ok' => false, 'error' => 'Something went wrong, try again.'];
+        }
+    }
+
+    
+    public function checkOut(int $applicationId, int $volunteerId): array
+    {
+        $row = $this->loadForVolunteer($applicationId, $volunteerId);
+        if (!$row) {
+            return ['ok' => false, 'error' => 'Application not found.'];
+        }
+        if ($row['application_status'] !== 'accepted') {
+            return ['ok' => false, 'error' => 'Only accepted applications can check out.'];
+        }
+        if (empty($row['checked_in_at'])) {
+            return ['ok' => false, 'error' => 'You have not checked in yet.'];
+        }
+        if (!empty($row['checked_out_at'])) {
+            return ['ok' => false, 'error' => 'You have already checked out.'];
+        }
+
+        $now = new DateTime();
+        $start = new DateTime($row['shift_start']);
+        $end = new DateTime($row['shift_end']);
+        if ($now < $start) {
+            return ['ok' => false, 'error' => 'The shift has not started yet.'];
+        }
+        if ($now > $end) {
+            return ['ok' => false, 'error' => 'The shift has already ended.'];
+        }
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE checkins SET checked_out_at = NOW()
+             WHERE application_id = :aid AND checked_out_at IS NULL"
+        );
+        $stmt->execute([':aid' => $applicationId]);
+        if ($stmt->rowCount() !== 1) {
+            return ['ok' => false, 'error' => 'Could not check out, try again.'];
+        }
+        return ['ok' => true, 'error' => null];
+    }
+}
