@@ -33,6 +33,7 @@ require __DIR__ . '/../includes/header.php';
       <p class="mb-2"><strong>Location:</strong> <?= e($event['location']) ?></p>
     <?php endif; ?>
     <p class="mb-3">
+      <a class="btn btn-sm btn-outline-primary" href="/?page=announcements&event_id=<?= (int)$event['id'] ?>">View announcements</a>
       <span class="badge bg-<?= $event['status'] === 'open' ? 'success' : 'secondary' ?>">
         <?= e($event['status']) ?>
       </span>
@@ -46,9 +47,11 @@ require __DIR__ . '/../includes/header.php';
     ?>
 
     <?php if ($canManage): ?>
-      <div class="mb-3 d-flex gap-2">
+      <div class="mb-3 d-flex gap-2 flex-wrap">
+        <a class="btn btn-sm btn-outline-info"      href="/?page=attendance&event_id=<?= (int)$event['id'] ?>">Attendance</a>
+        <a class="btn btn-sm btn-outline-primary"   href="/?page=announcement_create&event_id=<?= (int)$event['id'] ?>">Post announcement</a>
         <a class="btn btn-sm btn-outline-secondary" href="/?page=event_edit&id=<?= (int)$event['id'] ?>">Edit</a>
-        <a class="btn btn-sm btn-outline-danger"  href="/?page=event_delete&id=<?= (int)$event['id'] ?>">Delete</a>
+        <a class="btn btn-sm btn-outline-danger"    href="/?page=event_delete&id=<?= (int)$event['id'] ?>">Delete</a>
       </div>
     <?php endif; ?>
 
@@ -194,7 +197,6 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
               <a class="btn btn-sm btn-outline-primary" href="/?page=applicants&role_id=<?= (int)$r['id'] ?>">Applicants</a>
               <a class="btn btn-sm btn-outline-secondary" href="/?page=role_edit&id=<?= (int)$r['id'] ?>">Edit</a>
               <a class="btn btn-sm btn-outline-danger"  href="/?page=role_delete&id=<?= (int)$r['id'] ?>">Delete</a>
-              <a class="btn btn-sm btn-outline-info" href="/?page=attendance&event_id=<?= (int)$event['id'] ?>">Attendance</a>
             </td>
           <?php endif; ?>
         </tr>
