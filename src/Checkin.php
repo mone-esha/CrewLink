@@ -164,4 +164,55 @@ public function attendanceForEvent(int $eventId): array
     unset($r);
     return $rows;
 }
+
+public function markNoShowsForEvent(int $eventId): array
+{
+    $stmt = $this->pdo->prepare(
+        "SELECT a.id AS application_id, a.volunteer_id
+         FROM applications a
+         JOIN roles r ON r.id = a.role_id
+         LEFT JOIN checkins c ON c.application_id = a.id
+         WHERE r.event_id = :eid
+           AND a.status = 'accepted'
+           AND r.shift_end < NOW()
+           AND c.id IS NULL"
+    );
+    $stmt->execute([':eid' => $eventId]);
+    $candidates = $stmt->fetchAll();
+
+    if (!$candidates) {
+        return ['marked' => 0, 'error' => null];
+    }
+
+    $insertCheckin = $this->pdo->prepare(
+        "INSERT INTO checkins (application_id, status)
+         VALUES (:aid, 'no_show')"
+    );
+    $bumpUser = $this->pdo->prepare(
+        "UPDATE users SET no_show_count = no_show_count + 1 WHERE id = :uid"
+    );
+
+    $marked = 0;
+    $this->pdo->beginTransaction();
+    try {
+        foreach ($candidates as $c) {
+            try {
+                $insertCheckin->execute([':aid' => (int)$c['application_id']]);
+                if ($insertCheckin->rowCount() === 1) {
+                    $bumpUser->execute([':uid' => (int)$c['volunteer_id']]);
+                    $marked++;
+                }
+            } catch (PDOException $rowEx) {
+                
+                if ($rowEx->getCode() !== '23000') throw $rowEx;
+            }
+        }
+        $this->pdo->commit();
+        return ['marked' => $marked, 'error' => null];
+    } catch (Throwable $e) {
+        if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+        error_log('markNoShowsForEvent(): ' . $e->getMessage());
+        return ['marked' => 0, 'error' => 'Something went wrong, try again.'];
+    }
+}
 }

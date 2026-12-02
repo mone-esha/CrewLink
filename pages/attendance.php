@@ -27,6 +27,18 @@ if (!$isOwner && !$isAdmin) {
     exit;
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_no_shows'])) {
+    $result = $checkins->markNoShowsForEvent($eventId);
+    if ($result['error']) {
+        flash('danger', $result['error']);
+    } else {
+        flash('success', $result['marked'] === 0
+            ? 'No new no-shows to mark.'
+            : $result['marked'] . ' application(s) marked as no-show.');
+    }
+    redirect('/?page=attendance&event_id=' . $eventId);
+}
+
 $rows = $checkins->attendanceForEvent($eventId);
 
 
@@ -88,6 +100,15 @@ require __DIR__ . '/../includes/header.php';
               default   => $r['attendance'],
           };
         ?>
+        <?php if ($counts['absent'] > 0): ?>
+        <form method="post" class="mb-3"
+            onsubmit="return confirm('Mark <?= (int)$counts['absent'] ?> volunteer(s) as no-show? This will increment their no-show count.');">
+            <input type="hidden" name="mark_no_shows" value="1">
+            <button class="btn btn-warning" type="submit">
+            Mark <?= (int)$counts['absent'] ?> no-show<?= $counts['absent'] === 1 ? '' : 's' ?>
+            </button>
+        </form>
+        <?php endif; ?>
           <tr>
             <td><?= e($r['role_name']) ?></td>
             <td class="small">
