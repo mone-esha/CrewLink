@@ -67,7 +67,7 @@ require __DIR__ . '/../includes/header.php';
   · Shift: <?= e(date('M j, g:i A', strtotime($role['shift_start']))) ?>
   – <?= e(date('g:i A', strtotime($role['shift_end']))) ?>
   · <strong><?= $accepted ?> / <?= (int)$role['slots_needed'] ?></strong> accepted
-  (<?= $slotsLeft ?> slot<?= $slotsLeft === 1 ? '' : 's' ?> left)
+  (<span id="role-slots-left" class="<?= $slotsLeft === 0 ? 'text-danger' : 'text-success' ?>"><?= $slotsLeft ?> slot<?= $slotsLeft === 1 ? '' : 's' ?> left</span>)
 </p>
 
 <div class="mb-3 d-flex gap-2 flex-wrap">
@@ -123,10 +123,23 @@ require __DIR__ . '/../includes/header.php';
                 <?= (int)$a['no_show_count'] ?>
               <?php endif; ?>
             </td>
-            <td><span class="badge bg-<?= $badge ?>"><?= e($a['status']) ?></span></td>
-            <td class="text-end">
+            <td class="status-cell">
+              <span class="badge bg-<?= $badge ?>"><?= e($a['status']) ?></span>
+            </td>
+            <td class="text-end action-cell">
               <?php if ($a['status'] === 'pending'): ?>
-                <span class="text-muted small">Accept / Reject in Step 8.4</span>
+                <button type="button"
+                        class="btn btn-sm btn-success"
+                        data-decision="accept"
+                        data-application-id="<?= (int)$a['id'] ?>">
+                  Accept
+                </button>
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        data-decision="reject"
+                        data-application-id="<?= (int)$a['id'] ?>">
+                  Reject
+                </button>
               <?php else: ?>
                 <span class="text-muted small">—</span>
               <?php endif; ?>
@@ -142,4 +155,5 @@ require __DIR__ . '/../includes/header.php';
   </div>
 <?php endif; ?>
 
+<script src="/assets/js/applicants.js"></script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
