@@ -80,7 +80,7 @@ require __DIR__ . '/../includes/header.php';
       <div class="alert alert-danger"><?= e($errors['general']) ?></div>
     <?php endif; ?>
 
-    <form method="post" novalidate>
+    <form method="post" novalidate id="post-form">
       <div class="mb-3">
         <label class="form-label">Audience</label>
         <div class="form-check">
@@ -129,6 +129,38 @@ document.querySelectorAll('input[name="audience"]').forEach(function (el) {
     document.getElementById('role-select-wrap').style.display =
       this.value === 'role' ? '' : 'none';
   });
+});
+
+document.getElementById('post-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const btn = f.querySelector('button[type="submit"]');
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Posting…';
+
+  const payload = {
+    action: 'post',
+    event_id: <?= (int)$eventId ?>,
+    audience: f.audience.value,
+    role_id: f.role_id.value,
+    title: f.title.value,
+    body: f.body.value
+  };
+  try {
+    const res = await fetch('/api/announcement_action.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || 'Failed');
+    window.location = '/?page=event_detail&id=' + <?= (int)$eventId ?>;
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+    alert(err.message);
+  }
 });
 </script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

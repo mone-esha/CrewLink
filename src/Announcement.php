@@ -160,4 +160,50 @@ class Announcement
         $stmt->execute([':rid' => (int)$row['role_id'], ':vid' => $viewerId]);
         return $stmt->fetchColumn() ? $row : null;
     }
+    
+    public function togglePin(int $announcementId): array
+    {
+    $stmt = $this->pdo->prepare("SELECT is_pinned FROM announcements WHERE id = :id LIMIT 1");
+    $stmt->execute([':id' => $announcementId]);
+    $row = $stmt->fetch();
+    if (!$row) return ['ok' => false, 'error' => 'Announcement not found.'];
+
+    $new = $row['is_pinned'] ? 0 : 1;
+    $stmt = $this->pdo->prepare("UPDATE announcements SET is_pinned = :p WHERE id = :id");
+    $stmt->execute([':p' => $new, ':id' => $announcementId]);
+    return ['ok' => true, 'error' => null, 'is_pinned' => (bool)$new];
+    }
+
+
+    public function update(int $announcementId, string $title, string $body): array
+    {
+    if ($title === '') return ['ok' => false, 'error' => "Title can't be empty."];
+    if ($body === '')  return ['ok' => false, 'error' => "Body can't be empty."];
+    $stmt = $this->pdo->prepare(
+        "UPDATE announcements SET title = :t, body = :b WHERE id = :id"
+    );
+    $stmt->execute([':t' => $title, ':b' => $body, ':id' => $announcementId]);
+    return ['ok' => true, 'error' => null];
+    }
+
+
+    public function delete(int $announcementId): bool
+    {
+    $stmt = $this->pdo->prepare("DELETE FROM announcements WHERE id = :id");
+    return $stmt->execute([':id' => $announcementId]) && $stmt->rowCount() === 1;
+    }
+
+
+    public function find(int $announcementId): ?array
+    {
+    $stmt = $this->pdo->prepare(
+        "SELECT a.*, e.organizer_id, e.title AS event_title
+         FROM announcements a
+         JOIN events e ON e.id = a.event_id
+         WHERE a.id = :id LIMIT 1"
+    );
+    $stmt->execute([':id' => $announcementId]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+    }
 }
