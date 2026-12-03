@@ -53,10 +53,7 @@ function requireRole(string|array $roles): void
         exit;
     }
 }
-/**
- * Compute pagination state.
- * Returns ['page','pages','offset','perPage','total','hasPrev','hasNext'].
- */
+
 function paginate(int $total, int $perPage, int $currentPage): array
 {
     $perPage = max(1, $perPage);
@@ -104,4 +101,43 @@ function renderPagination(string $baseUrl, array $p, string $param = 'p'): strin
 
     $html .= '</ul></nav>';
     return $html;
+    function csrfToken(): string
+    {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+    }
+
+    function csrfField(): string
+    {
+    return '<input type="hidden" name="csrf_token" value="' . e(csrfToken()) . '">';
+    }
+
+
+    function verifyCsrf(): void
+    {
+    $sent = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    $expected = $_SESSION['csrf_token'] ?? '';
+
+    if ($expected === '' || $sent === '' || !hash_equals($expected, $sent)) {
+        http_response_code(403);
+        $wantsJson = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')
+                  || isset($_SERVER['HTTP_X_CSRF_TOKEN'])
+                  || ($_SERVER['CONTENT_TYPE'] ?? '') === 'application/json';
+        if ($wantsJson) {
+            header('Content-Type: application/json');
+            echo json_encode(['ok' => false, 'error' => 'Invalid or missing CSRF token.']);
+            exit;
+        }
+        require __DIR__ . '/../403.php';
+        exit;
+    }
+    }
+
+
+    function rotateCsrfToken(): void
+    {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
 }

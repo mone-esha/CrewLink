@@ -91,6 +91,7 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 
     <form method="post" novalidate>
+      <?= csrfField() ?>
       <div class="mb-3">
         <label class="form-label" for="name">Role name</label>
         <input class="form-control <?= isset($errors['name']) ? 'is-invalid' : '' ?>"

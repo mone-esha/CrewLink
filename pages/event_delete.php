@@ -27,6 +27,7 @@ if (!$isOwner && !$isAdmin) {
 
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $events->delete($id);
     flash('success', 'Event deleted.');
     redirect('/?page=events');
@@ -41,6 +42,7 @@ require __DIR__ . '/../includes/header.php';
     <p>You are about to delete <strong><?= e($event['title']) ?></strong>.</p>
     <p class="text-muted">This also removes its roles, applications, check-ins, and announcements. This cannot be undone.</p>
     <form method="post" class="d-flex gap-2">
+      <?= csrfField() ?>
       <button class="btn btn-danger" type="submit">Yes, delete it</button>
       <a class="btn btn-secondary" href="/?page=event_detail&id=<?= $id ?>">Cancel</a>
     </form>

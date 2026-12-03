@@ -6,6 +6,7 @@ require_once __DIR__ . '/../src/Application.php';
 requireRole('volunteer');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    verifyCsrf();
     redirect('/?page=my_applications');
 }
 

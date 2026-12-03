@@ -55,6 +55,7 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 
     <form method="post" novalidate>
+      <?= csrfField() ?>
       <div class="mb-3">
         <label class="form-label" for="current_password">Current password</label>
         <input class="form-control <?= isset($errors['current']) ? 'is-invalid' : '' ?>"

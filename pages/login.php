@@ -18,11 +18,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $users = new User($db);
         $user = $users->findByEmail($email);
 
-        // Same message whether email doesn't exist or password is wrong.
+        
         if (!$user || !password_verify($pass, $user['password_hash'])) {
             $errors['login'] = "Invalid email or password.";
         } else {
             session_regenerate_id(true);
+            rotateCsrfToken();
             $_SESSION['user_id'] = (int)$user['id'];
             $_SESSION['role']    = $user['role'];
             $_SESSION['name']    = $user['name'];
@@ -41,6 +42,7 @@ require __DIR__ . '/../includes/header.php';
       <div class="alert alert-danger"><?= e($errors['login']) ?></div>
     <?php endif; ?>
     <form method="post">
+      <?= csrfField() ?>
       <div class="mb-3">
         <label class="form-label" for="email">Email</label>
         <input class="form-control" id="email" name="email" type="email" value="<?= e($email) ?>">

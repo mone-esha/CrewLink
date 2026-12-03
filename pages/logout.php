@@ -11,5 +11,6 @@ session_destroy();
 
 
 session_start();
+rotateCsrfToken();
 flash('info', 'You have been logged out.');
 redirect('/?page=login');

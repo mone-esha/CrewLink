@@ -46,6 +46,7 @@ require __DIR__ . '/../includes/header.php';
   <div class="col-md-6">
     <h1 class="h3 mb-3">Sign up</h1>
     <form method="post" novalidate>
+      <?= csrfField() ?>
       <div class="mb-3">
         <label class="form-label" for="name">Name</label>
         <input class="form-control <?= isset($errors['name']) ? 'is-invalid' : '' ?>"

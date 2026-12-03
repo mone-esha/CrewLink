@@ -8,6 +8,7 @@ requireRole(['organizer', 'admin']);
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    verifyCsrf();
     http_response_code(405);
     echo json_encode(['ok' => false, 'error' => 'Method not allowed.']);
     exit;

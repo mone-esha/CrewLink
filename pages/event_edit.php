@@ -84,6 +84,7 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 
     <form method="post" novalidate>
+      <?= csrfField() ?>
       <div class="mb-3">
         <label class="form-label" for="title">Title</label>
         <input class="form-control <?= isset($errors['title']) ? 'is-invalid' : '' ?>"

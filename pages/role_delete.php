@@ -55,6 +55,7 @@ require __DIR__ . '/../includes/header.php';
       </div>
     <?php endif; ?>
     <form method="post" class="d-flex gap-2">
+      <?= csrfField() ?>
       <button class="btn btn-danger" type="submit">Yes, delete it</button>
       <a class="btn btn-secondary" href="/?page=event_detail&id=<?= (int)$event['id'] ?>">Cancel</a>
     </form>
