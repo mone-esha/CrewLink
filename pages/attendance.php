@@ -41,7 +41,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_no_shows'])) {
 
 $rows = $checkins->attendanceForEvent($eventId);
 
-
 $counts = ['present' => 0, 'no_show' => 0, 'absent' => 0, 'not_yet' => 0];
 foreach ($rows as $r) $counts[$r['attendance']]++;
 
@@ -65,6 +64,22 @@ require __DIR__ . '/../includes/header.php';
   <span class="badge bg-warning text-dark">Not yet in: <?= $counts['not_yet'] ?></span>
   <span class="badge bg-secondary">Absent: <?= $counts['absent'] ?></span>
   <span class="badge bg-danger">No-show: <?= $counts['no_show'] ?></span>
+</div>
+
+<div class="d-flex gap-2 flex-wrap mb-3">
+  <?php if ($counts['absent'] > 0): ?>
+    <form method="post"
+          onsubmit="return confirm('Mark <?= (int)$counts['absent'] ?> volunteer(s) as no-show? This will increment their no-show count.');">
+      <input type="hidden" name="mark_no_shows" value="1">
+      <button class="btn btn-warning" type="submit">
+        Mark <?= (int)$counts['absent'] ?> no-show<?= $counts['absent'] === 1 ? '' : 's' ?>
+      </button>
+    </form>
+  <?php endif; ?>
+  <a class="btn btn-outline-success"
+     href="/api/attendance_export.php?event_id=<?= (int)$event['id'] ?>">
+    Download CSV
+  </a>
 </div>
 
 <?php if (!$rows): ?>
@@ -100,15 +115,6 @@ require __DIR__ . '/../includes/header.php';
               default   => $r['attendance'],
           };
         ?>
-        <?php if ($counts['absent'] > 0): ?>
-        <form method="post" class="mb-3"
-            onsubmit="return confirm('Mark <?= (int)$counts['absent'] ?> volunteer(s) as no-show? This will increment their no-show count.');">
-            <input type="hidden" name="mark_no_shows" value="1">
-            <button class="btn btn-warning" type="submit">
-            Mark <?= (int)$counts['absent'] ?> no-show<?= $counts['absent'] === 1 ? '' : 's' ?>
-            </button>
-        </form>
-        <?php endif; ?>
           <tr>
             <td><?= e($r['role_name']) ?></td>
             <td class="small">
