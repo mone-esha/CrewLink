@@ -21,6 +21,9 @@ $pageTitle = $pageTitle ?? 'CrewLink';
       <ul class="navbar-nav ms-auto">
         <?php if (isLoggedIn()): ?>
           <li class="nav-item"><a class="nav-link" href="/?page=events">Events</a></li>
+          <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+          <li class="nav-item"><a class="nav-link" href="/?page=admin_dashboard">Admin</a></li>
+          <?php endif; ?>
           <li class="nav-item"><a class="nav-link" href="/?page=my_applications">My Applications</a></li>
           <li class="nav-item"><a class="nav-link" href="/?page=profile">Profile</a></li>
           <li class="nav-item"><a class="nav-link" href="/?page=logout">Logout</a></li>
