@@ -9,7 +9,6 @@ if (ini_get('session.use_cookies')) {
 }
 session_destroy();
 
-
 session_start();
 rotateCsrfToken();
 flash('info', 'You have been logged out.');

@@ -10,6 +10,7 @@ $users = new User($db);
 
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $action = $_POST['action'] ?? '';
     $targetId = (int)($_POST['user_id'] ?? 0);
     $selfId = (int)$_SESSION['user_id'];
@@ -120,6 +121,7 @@ require __DIR__ . '/../includes/header.php';
               <span class="small text-muted">(locked)</span>
             <?php else: ?>
               <form method="post" class="d-inline" onsubmit="return confirm('Change this user\'s role?');">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="set_role">
                 <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
                 <select class="form-select form-select-sm d-inline w-auto" name="role"
@@ -144,6 +146,7 @@ require __DIR__ . '/../includes/header.php';
             <?php else: ?>
               <form method="post" class="d-inline"
                     onsubmit="return confirm('Delete this user? This also deletes their events, applications, check-ins, and announcements. Cannot be undone.');">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
                 <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>

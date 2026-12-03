@@ -72,6 +72,7 @@ $roleErrors = [];
 $roleValues = ['name' => '', 'slots_needed' => '', 'shift_start' => '', 'shift_end' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_role'])) {
+    verifyCsrf();
     if (!$canManage) {
         http_response_code(403);
         require __DIR__ . '/../403.php';
@@ -185,6 +186,7 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
                 <span class="text-muted small">Closed</span>
               <?php else: ?>
                 <form method="post" action="/?page=apply" class="d-inline">
+                  <?= csrfField() ?>
                   <input type="hidden" name="role_id" value="<?= (int)$r['id'] ?>">
                   <button class="btn btn-sm btn-primary" type="submit">Apply</button>
                 </form>
@@ -213,6 +215,7 @@ $eventRoles = $roles->listByEvent((int)$event['id']);
         <div class="alert alert-danger">Please fix the errors below.</div>
       <?php endif; ?>
       <form method="post" novalidate>
+        <?= csrfField() ?>
         <input type="hidden" name="add_role" value="1">
         <div class="row g-2">
           <div class="col-md-4">

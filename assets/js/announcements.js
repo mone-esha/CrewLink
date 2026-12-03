@@ -31,7 +31,10 @@
   async function api(action, payload) {
     const res = await fetch('/api/announcement_action.php', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': window.CSRF_TOKEN
+        },
       body: JSON.stringify(Object.assign({ action }, payload))
     });
     let data = null;

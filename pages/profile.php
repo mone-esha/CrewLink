@@ -8,13 +8,11 @@ requireLogin();
 $db = (new Database())->pdo();
 $errors = [];
 
-
 $stmt = $db->prepare("SELECT id, name, email, role FROM users WHERE id = ?");
 $stmt->execute([$_SESSION['user_id']]);
 $user = $stmt->fetch();
 
 if (!$user) {
-    
     $_SESSION = [];
     session_destroy();
     redirect('/?page=login');
@@ -24,6 +22,7 @@ $name  = $user['name'];
 $email = $user['email'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $name  = trim($_POST['name']  ?? '');
     $email = trim($_POST['email'] ?? '');
 
@@ -31,7 +30,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($email === '') $errors['email'] = "Email can't be empty.";
     elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = "That doesn't look like a valid email.";
 
-    
     if (!$errors) {
         $users = new User($db);
         $existing = $users->findByEmail($email);
@@ -44,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $stmt = $db->prepare("UPDATE users SET name = ?, email = ? WHERE id = ?");
             $stmt->execute([$name, $email, $user['id']]);
-            $_SESSION['name'] = $name;   
+            $_SESSION['name'] = $name;
             flash('success', 'Profile updated.');
             redirect('/?page=profile');
         } catch (PDOException $e) {

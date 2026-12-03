@@ -35,6 +35,7 @@ if (!$isOwner && !$isAdmin) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $roles->delete($id);
     flash('success', 'Role deleted.');
     redirect('/?page=event_detail&id=' . (int)$event['id']);

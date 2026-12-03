@@ -8,6 +8,7 @@ $errors = [];
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $email = trim($_POST['email'] ?? '');
     $pass  = $_POST['password'] ?? '';
 
@@ -18,7 +19,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $users = new User($db);
         $user = $users->findByEmail($email);
 
-        
         if (!$user || !password_verify($pass, $user['password_hash'])) {
             $errors['login'] = "Invalid email or password.";
         } else {

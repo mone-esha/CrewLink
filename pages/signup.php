@@ -9,6 +9,7 @@ $name  = '';
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $name  = trim($_POST['name']  ?? '');
     $email = trim($_POST['email'] ?? '');
     $pass  = $_POST['password']  ?? '';
@@ -33,7 +34,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('success', 'Account created. Please log in.');
                 redirect('/?page=login');
             } catch (PDOException $e) {
-                
                 $errors['email'] = "That email is already registered.";
             }
         }

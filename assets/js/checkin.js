@@ -62,7 +62,10 @@
     try {
       response = await fetch('/api/checkin.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': window.CSRF_TOKEN
+        },
         body: JSON.stringify({ application_id: parseInt(appId, 10), action: action })
       });
       data = await response.json().catch(() => null);

@@ -1,5 +1,6 @@
 <?php
 date_default_timezone_set('Asia/Dhaka');
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -31,28 +32,6 @@ function getFlashes(): array
     unset($_SESSION['flashes']);
     return $flashes;
 }
-function requireLogin(): void
-{
-    if (!isLoggedIn()) {
-        flash('warning', 'Please log in to continue.');
-        redirect('/?page=login');
-    }
-}
-
-
-function requireRole(string|array $roles): void
-{
-    requireLogin();
-
-    $allowed = is_array($roles) ? $roles : [$roles];
-    $current = $_SESSION['role'] ?? '';
-
-    if (!in_array($current, $allowed, true)) {
-        http_response_code(403);
-        require __DIR__ . '/../403.php';
-        exit;
-    }
-}
 
 function paginate(int $total, int $perPage, int $currentPage): array
 {
@@ -72,7 +51,6 @@ function paginate(int $total, int $perPage, int $currentPage): array
     ];
 }
 
-
 function renderPagination(string $baseUrl, array $p, string $param = 'p'): string
 {
     if ($p['pages'] <= 1) return '';
@@ -80,7 +58,6 @@ function renderPagination(string $baseUrl, array $p, string $param = 'p'): strin
     $link = function (int $n) use ($baseUrl, $param) {
         $qs = $_GET;
         $qs[$param] = $n;
-       
         $sep = str_contains($baseUrl, '?') ? '&' : '?';
         return $baseUrl . $sep . http_build_query($qs);
     };
@@ -101,22 +78,43 @@ function renderPagination(string $baseUrl, array $p, string $param = 'p'): strin
 
     $html .= '</ul></nav>';
     return $html;
-    function csrfToken(): string
-    {
+}
+
+function requireLogin(): void
+{
+    if (!isLoggedIn()) {
+        flash('warning', 'Please log in to continue.');
+        redirect('/?page=login');
+    }
+}
+
+function requireRole(string|array $roles): void
+{
+    requireLogin();
+    $allowed = is_array($roles) ? $roles : [$roles];
+    $current = $_SESSION['role'] ?? '';
+    if (!in_array($current, $allowed, true)) {
+        http_response_code(403);
+        require __DIR__ . '/../403.php';
+        exit;
+    }
+}
+
+function csrfToken(): string
+{
     if (empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     }
     return $_SESSION['csrf_token'];
-    }
+}
 
-    function csrfField(): string
-    {
+function csrfField(): string
+{
     return '<input type="hidden" name="csrf_token" value="' . e(csrfToken()) . '">';
-    }
+}
 
-
-    function verifyCsrf(): void
-    {
+function verifyCsrf(): void
+{
     $sent = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
     $expected = $_SESSION['csrf_token'] ?? '';
 
@@ -133,11 +131,9 @@ function renderPagination(string $baseUrl, array $p, string $param = 'p'): strin
         require __DIR__ . '/../403.php';
         exit;
     }
-    }
+}
 
-
-    function rotateCsrfToken(): void
-    {
+function rotateCsrfToken(): void
+{
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-    }
 }

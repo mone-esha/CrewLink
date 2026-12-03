@@ -28,6 +28,7 @@ if (!$isOwner && !$isAdmin) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mark_no_shows'])) {
+    verifyCsrf();
     $result = $checkins->markNoShowsForEvent($eventId);
     if ($result['error']) {
         flash('danger', $result['error']);
@@ -70,6 +71,7 @@ require __DIR__ . '/../includes/header.php';
   <?php if ($counts['absent'] > 0): ?>
     <form method="post"
           onsubmit="return confirm('Mark <?= (int)$counts['absent'] ?> volunteer(s) as no-show? This will increment their no-show count.');">
+        <?= csrfField() ?>
       <input type="hidden" name="mark_no_shows" value="1">
       <button class="btn btn-warning" type="submit">
         Mark <?= (int)$counts['absent'] ?> no-show<?= $counts['absent'] === 1 ? '' : 's' ?>

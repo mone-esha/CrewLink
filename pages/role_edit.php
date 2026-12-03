@@ -44,6 +44,7 @@ $values = [
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $values['name']         = trim($_POST['name']         ?? '');
     $values['slots_needed'] = trim($_POST['slots_needed'] ?? '');
     $values['shift_start']  = trim($_POST['shift_start']  ?? '');

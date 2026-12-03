@@ -35,6 +35,7 @@ $errors = [];
 $values = ['audience' => 'crew', 'role_id' => '', 'title' => '', 'body' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $values['audience'] = $_POST['audience'] ?? 'crew';
     $values['role_id']  = $_POST['role_id'] ?? '';
     $values['title']    = trim($_POST['title'] ?? '');
@@ -81,6 +82,7 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 
     <form method="post" novalidate id="post-form">
+      <?= csrfField() ?>
       <div class="mb-3">
         <label class="form-label">Audience</label>
         <div class="form-check">
@@ -150,7 +152,10 @@ document.getElementById('post-form').addEventListener('submit', async (e) => {
   try {
     const res = await fetch('/api/announcement_action.php', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': window.CSRF_TOKEN
+        },
       body: JSON.stringify(payload)
     });
     const data = await res.json();

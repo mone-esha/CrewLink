@@ -11,6 +11,7 @@ $errors = [];
 $values = ['title' => '', 'location' => '', 'event_date' => '', 'description' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $values['title']       = trim($_POST['title']       ?? '');
     $values['location']    = trim($_POST['location']    ?? '');
     $values['event_date']  = trim($_POST['event_date']  ?? '');
@@ -39,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $values['description'] ?: null
         );
         flash('success', 'Event created.');
-        redirect('/?page=events'); 
+        redirect('/?page=events');
     }
 }
 

@@ -6,6 +6,7 @@ requireLogin();
 
 $db = (new Database())->pdo();
 $errors = [];
+
 $stmt = $db->prepare("SELECT password_hash FROM users WHERE id = ?");
 $stmt->execute([$_SESSION['user_id']]);
 $row = $stmt->fetch();
@@ -17,6 +18,7 @@ if (!$row) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $current = $_POST['current_password'] ?? '';
     $new     = $_POST['new_password']     ?? '';
     $confirm = $_POST['confirm_password'] ?? '';

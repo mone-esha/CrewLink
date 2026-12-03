@@ -39,7 +39,10 @@
     try {
       response = await fetch('/api/application_decide.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': window.CSRF_TOKEN
+        },
         body: JSON.stringify({ application_id: applicationId, decision: decision })
       });
       data = await response.json().catch(() => null);

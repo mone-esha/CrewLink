@@ -102,6 +102,7 @@ require __DIR__ . '/../includes/header.php';
               <?php if ($a['status'] === 'pending'): ?>
                 <form method="post" action="/?page=application_cancel" class="d-inline"
                       onsubmit="return confirm('Cancel this application?');">
+                    <?= csrfField() ?>
                   <input type="hidden" name="application_id" value="<?= (int)$a['id'] ?>">
                   <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
                 </form>
