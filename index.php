@@ -25,7 +25,8 @@ $allowed = [
     'attendance' => 'pages/attendance.php',
     'announcement_create' => 'pages/announcement_create.php',
     'announcements' => 'pages/announcements.php',
-    'admin_dashboard' => 'pages/admin_dashboard.php'
+    'admin_dashboard' => 'pages/admin_dashboard.php',
+    'admin_users' => 'pages/admin_users.php'
     
 ];
 
