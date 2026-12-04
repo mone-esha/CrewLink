@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/User.php';
+require_once __DIR__ . '/../src/LoginAttempt.php';
 
 $pageTitle = 'Login';
 $errors = [];
@@ -17,18 +18,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $db = (new Database())->pdo();
         $users = new User($db);
-        $user = $users->findByEmail($email);
+        $limiter = new LoginAttempt($db);
 
-        if (!$user || !password_verify($pass, $user['password_hash'])) {
-            $errors['login'] = "Invalid email or password.";
+        $lock = $limiter->isLocked($email);
+        if ($lock['locked']) {
+            $mins = max(1, (int)ceil($lock['retry_after_seconds'] / 60));
+            $errors['login'] = "Too many failed attempts. Try again in {$mins} minute" . ($mins === 1 ? '' : 's') . ".";
         } else {
-            session_regenerate_id(true);
-            rotateCsrfToken();
-            $_SESSION['user_id'] = (int)$user['id'];
-            $_SESSION['role']    = $user['role'];
-            $_SESSION['name']    = $user['name'];
-            flash('success', 'Welcome back, ' . $user['name'] . '.');
-            redirect('/');
+            $user = $users->findByEmail($email);
+
+            if (!$user || !password_verify($pass, $user['password_hash'])) {
+                $limiter->recordFailure($email, $_SERVER['REMOTE_ADDR'] ?? null);
+                
+                $errors['login'] = "Invalid email or password.";
+            } else {
+                $limiter->clear($email);
+                session_regenerate_id(true);
+                rotateCsrfToken();
+                $_SESSION['user_id'] = (int)$user['id'];
+                $_SESSION['role']    = $user['role'];
+                $_SESSION['name']    = $user['name'];
+                flash('success', 'Welcome back, ' . $user['name'] . '.');
+                redirect('/');
+            }
         }
     }
 }

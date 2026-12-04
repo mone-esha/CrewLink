@@ -18,6 +18,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 verifyCsrf();
 
+set_exception_handler(function (Throwable $e) {
+    error_log('[api:application_decide] ' . $e->getMessage()
+        . ' @ ' . $e->getFile() . ':' . $e->getLine());
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json');
+    }
+    echo json_encode(['ok' => false, 'error' => 'Something went wrong, try again.']);
+    exit;
+});
+
 $body = json_decode(file_get_contents('php://input'), true);
 if (!is_array($body)) {
     http_response_code(400);

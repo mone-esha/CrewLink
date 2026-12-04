@@ -113,3 +113,13 @@ CREATE TABLE announcements (
         ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT chk_announcements_audience CHECK (audience IN ('crew','role'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE login_attempts (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    email        VARCHAR(150) NOT NULL,
+    ip           VARCHAR(45)  NULL,
+    attempted_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    success      TINYINT(1)   NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    KEY idx_login_attempts_email_time (email, attempted_at),
+    KEY idx_login_attempts_cleanup    (attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
