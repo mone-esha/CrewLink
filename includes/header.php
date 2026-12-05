@@ -28,6 +28,9 @@ $pageTitle = $pageTitle ?? 'CrewLink';
             <li class="nav-item"><a class="nav-link" href="/?page=admin_dashboard">Admin</a></li>
           <?php endif; ?>
           <li class="nav-item"><a class="nav-link" href="/?page=my_applications">My Applications</a></li>
+          <?php if (($_SESSION['role'] ?? '') === 'volunteer'): ?>
+          <li class="nav-item"><a class="nav-link" href="/?page=assistant">Find my role</a></li>
+          <?php endif; ?>
           <li class="nav-item"><a class="nav-link" href="/?page=profile">Profile</a></li>
           <li class="nav-item"><a class="nav-link" href="/?page=logout">Logout</a></li>
         <?php else: ?>

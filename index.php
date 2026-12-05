@@ -53,6 +53,7 @@ $allowed = [
     'announcement_create' => 'pages/announcement_create.php',
     'admin_dashboard'     => 'pages/admin_dashboard.php',
     'admin_users'         => 'pages/admin_users.php',
+    'assistant' => 'pages/assistant.php'
 ];
 
 if (!isset($allowed[$page])) {
