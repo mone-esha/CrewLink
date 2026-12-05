@@ -58,6 +58,11 @@ require __DIR__ . '/../includes/header.php';
               'cancelled' => 'secondary',
               default     => 'secondary',
           };
+
+          $now      = new DateTime();
+          $start    = new DateTime($a['shift_start']);
+          $end      = new DateTime($a['shift_end']);
+          $inWindow = $now >= $start && $now <= $end;
         ?>
           <tr>
             <td>
@@ -78,8 +83,8 @@ require __DIR__ . '/../includes/header.php';
                 data-application-id="<?= (int)$a['id'] ?>"
                 data-checked-in="<?= !empty($a['checked_in_at']) ? '1' : '0' ?>"
                 data-checked-out="<?= !empty($a['checked_out_at']) ? '1' : '0' ?>">
-              <?php if ($a['status'] === 'accepted'): ?>
-                <div class="d-flex justify-content-center gap-2">
+              <?php if ($a['status'] === 'accepted' && $inWindow): ?>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
                   <button type="button" class="btn btn-sm btn-success"
                           data-checkin="in" data-application-id="<?= (int)$a['id'] ?>">Check in</button>
                   <button type="button" class="btn btn-sm btn-outline-secondary"
@@ -94,6 +99,23 @@ require __DIR__ . '/../includes/header.php';
                     Not checked in
                   <?php endif; ?>
                 </div>
+              <?php elseif ($a['status'] === 'accepted'): ?>
+                <?php if ($now > $end): ?>
+                  <span class="text-muted small">Shift ended</span>
+                  <?php if (!empty($a['checked_out_at'])): ?>
+                    <div class="small text-muted mt-1">
+                      Checked out at <?= e(date('g:i A', strtotime($a['checked_out_at']))) ?>
+                    </div>
+                  <?php elseif (!empty($a['checked_in_at'])): ?>
+                    <div class="small text-muted mt-1">
+                      Checked in at <?= e(date('g:i A', strtotime($a['checked_in_at']))) ?>
+                    </div>
+                  <?php endif; ?>
+                <?php else: ?>
+                  <span class="text-muted small">
+                    Starts <?= e(date('M j, g:i A', strtotime($a['shift_start']))) ?>
+                  </span>
+                <?php endif; ?>
               <?php else: ?>
                 <span class="text-muted small">—</span>
               <?php endif; ?>
