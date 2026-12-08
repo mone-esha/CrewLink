@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "crewlink": {
+      "command": "php",
+      "args": ["mcp/server.php"]
+    }
+  }
+}

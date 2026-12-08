@@ -72,8 +72,10 @@ require __DIR__ . '/../includes/header.php';
   <div class="row g-3">
     <?php foreach ($rows as $ev): ?>
       <div class="col-md-6 col-lg-4">
-        <div class="card h-100">
+        <div class="card h-100 shadow-sm border-0">
           <div class="card-body d-flex flex-column">
+            <h5 class="card-title fw-bold text-primary"><?= e($ev['title']) ?></h5>
+            <div class="card-body d-flex flex-column">
             <h5 class="card-title"><?= e($ev['title']) ?></h5>
             <p class="card-text text-muted mb-1">
               <?= e(date('D, M j, Y g:i A', strtotime($ev['event_date']))) ?>
