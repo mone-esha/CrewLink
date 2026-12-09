@@ -6,7 +6,6 @@ require_once __DIR__ . '/../src/Event.php';
 $db = (new Database())->pdo();
 $events = new Event($db);
 
-
 $title     = trim($_GET['title']     ?? '');
 $location  = trim($_GET['location']  ?? '');
 $date_from = trim($_GET['date_from'] ?? '');
@@ -22,12 +21,10 @@ if ($date_from === '' && $date_to === '') {
     $filters['date_from'] = date('Y-m-d H:i:s');
 }
 
-
 $countRes  = $events->list($filters, 1, 0);
 $total     = $countRes['total'];
 
 $pg = paginate($total, 10, $p);
-
 
 $res  = $events->list($filters, $pg['perPage'], $pg['offset']);
 $rows = $res['rows'];
@@ -69,24 +66,38 @@ require __DIR__ . '/../includes/header.php';
     Showing <?= count($rows) ?> of <?= $pg['total'] ?> event(s) —
     page <?= $pg['page'] ?> of <?= $pg['pages'] ?>.
   </p>
+  
   <div class="row g-3">
     <?php foreach ($rows as $ev): ?>
       <div class="col-md-6 col-lg-4">
         <div class="card h-100 shadow-sm border-0">
           <div class="card-body d-flex flex-column">
-            <h5 class="card-title fw-bold text-primary"><?= e($ev['title']) ?></h5>
-            <div class="card-body d-flex flex-column">
-            <h5 class="card-title"><?= e($ev['title']) ?></h5>
-            <p class="card-text text-muted mb-1">
-              <?= e(date('D, M j, Y g:i A', strtotime($ev['event_date']))) ?>
+            <!-- Title -->
+            <h5 class="card-title fw-bold text-primary mb-2"><?= e($ev['title']) ?></h5>
+            
+            <!-- Date -->
+            <p class="card-text text-muted mb-1 small">
+              <i class="bi bi-calendar-event"></i> <?= e(date('D, M j, Y g:i A', strtotime($ev['event_date']))) ?>
             </p>
+            
+            <!-- Location -->
             <?php if (!empty($ev['location'])): ?>
-              <p class="card-text mb-2"><?= e($ev['location']) ?></p>
+              <p class="card-text mb-2 small">
+                <i class="bi bi-geo-alt"></i> <?= e($ev['location']) ?>
+              </p>
             <?php endif; ?>
+            
+            <!-- Description -->
             <?php if (!empty($ev['description'])): ?>
-              <p class="card-text small"><?= e(mb_substr($ev['description'], 0, 120)) ?><?= mb_strlen($ev['description']) > 120 ? '…' : '' ?></p>
+              <p class="card-text small text-secondary">
+                <?= e(mb_substr($ev['description'], 0, 120)) ?><?= mb_strlen($ev['description']) > 120 ? '…' : '' ?>
+              </p>
             <?php endif; ?>
-            <a class="btn btn-outline-primary mt-auto" href="/?page=event_detail&id=<?= (int)$ev['id'] ?>">View details</a>
+            
+            <!-- Button -->
+            <a class="btn btn-outline-primary mt-auto btn-sm" href="/?page=event_detail&id=<?= (int)$ev['id'] ?>">
+              View details
+            </a>
           </div>
         </div>
       </div>
