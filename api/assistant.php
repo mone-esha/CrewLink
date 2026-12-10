@@ -41,7 +41,6 @@ $db = (new Database())->pdo();
 $asst = new Assistant($db);
 $vid = (int)$_SESSION['user_id'];
 
-
 $LIMIT = 10;
 $used  = $asst->recentRequestCount($vid, 60);
 if ($used >= $LIMIT) {
@@ -65,7 +64,6 @@ if (!$elig['roles']) {
         'message' => 'There are no open roles you are eligible for right now.']);
     exit;
 }
-
 
 $tools = [
     [
@@ -133,18 +131,29 @@ $messages = [
     ['role' => 'user',   'content' => "Volunteer message: \"{$message}\""],
 ];
 
-
-$maxRounds = 4;
+$maxRounds = 3;
 $finalContent = null;
 
 for ($round = 0; $round < $maxRounds; $round++) {
+    $isFinalRound = ($round === $maxRounds - 1);
+
+    // Wait 2 seconds on rounds 1 and 2 to respect API rate limits
+    if ($round > 0 && !$isFinalRound) {
+        sleep(2);
+    }
+
     $payload = [
         'model' => $cfg['model'],
         'messages' => $messages,
-        'tools' => $tools,
-        'tool_choice' => 'auto',
         'temperature' => 0.2,
     ];
+
+    // Only give the model tools if it's NOT the final round.
+    // If we give it tools on the final round, it might try to call one and crash.
+    if (!$isFinalRound) {
+        $payload['tools'] = $tools;
+        $payload['tool_choice'] = 'auto';
+    }
 
     $ch = curl_init($cfg['endpoint']);
     curl_setopt_array($ch, [
@@ -160,13 +169,18 @@ for ($round = 0; $round < $maxRounds; $round++) {
     $raw = curl_exec($ch);
     $err = curl_error($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     if ($raw === false || $code >= 400) {
         error_log('assistant(round ' . $round . '): HTTP ' . $code . ' ' . ($err ?: substr($raw, 0, 500)));
+        
+        $errorMsg = 'The assistant is unavailable right now. Please try again.';
+        if ($code === 429) {
+            $errorMsg = 'The AI is processing too many requests. Please wait a moment and try again.';
+        }
+
         echo json_encode([
             'suggestions' => [], 'follow_up' => null,
-            'message' => 'The assistant is unavailable right now. Please try again.',
+            'message' => $errorMsg,
         ]);
         exit;
     }
@@ -182,18 +196,27 @@ for ($round = 0; $round < $maxRounds; $round++) {
         exit;
     }
 
-    
     $messages[] = $choice;
 
-    
     $toolCalls = $choice['tool_calls'] ?? [];
     if (!$toolCalls) {
-       
         $finalContent = $choice['content'] ?? '';
         break;
     }
 
-    
+    // If it's the final round and it STILL tried to call a tool, we have to break out
+    if ($isFinalRound) {
+        $finalContent = $choice['content'] ?? '';
+        if (empty($finalContent)) {
+            echo json_encode([
+                'suggestions' => [], 'follow_up' => null,
+                'message' => 'I got confused. Please try rephrasing your message.',
+            ]);
+            exit;
+        }
+        break;
+    }
+
     foreach ($toolCalls as $tc) {
         $name = $tc['function']['name'] ?? '';
         $args = json_decode($tc['function']['arguments'] ?? '{}', true);
@@ -210,7 +233,6 @@ for ($round = 0; $round < $maxRounds; $round++) {
 }
 
 if ($finalContent === null) {
-    
     echo json_encode([
         'suggestions' => [], 'follow_up' => null,
         'message' => 'I could not finish reasoning about that. Could you rephrase or give a specific day and time?',
@@ -218,10 +240,8 @@ if ($finalContent === null) {
     exit;
 }
 
-
 $parsed = json_decode($finalContent, true);
 if (!is_array($parsed) || !isset($parsed['suggestions']) || !is_array($parsed['suggestions'])) {
-    
     if (preg_match('/\{.*\}/s', $finalContent, $m)) {
         $parsed = json_decode($m[0], true);
     }
@@ -234,7 +254,6 @@ if (!is_array($parsed) || !isset($parsed['suggestions']) || !is_array($parsed['s
     ]);
     exit;
 }
-
 
 $candidates = [];
 foreach ($elig['roles'] as $r) $candidates[(int)$r['role_id']] = $r;
@@ -261,12 +280,10 @@ echo json_encode([
     'message'     => $suggestions ? null : 'No roles match that description. Try mentioning specific days, times, or skills (e.g. "Saturday morning, first aid").',
 ]);
 
-
 function runTool(string $name, array $args, Assistant $asst, int $vid): array
 {
     switch ($name) {
         case 'get_open_roles':
-            
             return ['ok' => true, 'roles' => $asst->eligibleRoles($vid)['roles']];
 
         case 'get_my_shifts':
