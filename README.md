@@ -5,9 +5,6 @@ An event volunteer management app. Organizers create events and roles, volunteer
 Built with plain PHP 8 + MySQL (no framework), Bootstrap 5 from CDN, and vanilla JavaScript (Fetch). Runs locally with the PHP built-in server.
 
 ---
-## Live Link
-
-https://crewlink-web.freedev.app/ 
 
 ## Features
 
